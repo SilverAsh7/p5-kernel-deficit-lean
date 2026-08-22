@@ -1,9 +1,23 @@
 # P5 kernel-deficit formalization
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22062707.svg)](https://doi.org/10.5281/zenodo.22062707)
+[![Lean CI](https://github.com/SilverAsh7/p5-kernel-deficit-lean/actions/workflows/lean.yml/badge.svg)](https://github.com/SilverAsh7/p5-kernel-deficit-lean/actions/workflows/lean.yml)
+
 This is the small public entry point for the Lean 4 development accompanying
 the P5 preprint by Dakota Charles Baker.  The implementation uses Lean 4.33.0
 and Mathlib v4.33.0.  The maintained public repository is
 <https://github.com/SilverAsh7/p5-kernel-deficit-lean>.
+
+## Preprint
+
+Dakota Charles Baker, *The Kernel Deficit Dominates Twice the Hull Deficit: A
+sharp strengthening of Nakano's inequality*, Zenodo, 2026,
+<https://doi.org/10.5281/zenodo.22062707> (CC BY 4.0).
+
+The link above is the Zenodo *concept* DOI and always resolves to the latest
+version.  To cite this exact text, use the version DOI
+<https://doi.org/10.5281/zenodo.22062708>.  Machine-readable citation metadata
+is in [`CITATION.cff`](CITATION.cff).
 
 ## Headline theorems
 

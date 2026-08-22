@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: >-
+  If you use this formalization or the accompanying preprint, please cite the
+  preprint via its Zenodo DOI.
+title: >-
+  The Kernel Deficit Dominates Twice the Hull Deficit: A sharp strengthening of
+  Nakano's inequality
+abstract: >-
+  Lean 4 formalization accompanying the preprint. For a simple polygon F, the
+  kernel K(F) is the set of points that see all of F. The main theorem is the
+  sharp inequality area(F)(area(F) - area(K)) >= 2 area(K)(area(C) - area(F)),
+  where C is the convex hull, equivalently G <= A/(2 - A) in Sibley's guard-point
+  and exterior-area ratios. This strictly improves Nakano's G <= A for every
+  non-convex polygon, and the coefficient two is sharp. The public theorems
+  MathLab.P5.c1, MathLab.P5.S_zero, and
+  MathLab.P5.kernelDeficit_dominates_twice_hullDeficit are sorry-free and depend
+  only on propext, Classical.choice, and Quot.sound.
+authors:
+  - family-names: Baker
+    given-names: Dakota Charles
+type: software
+license: Apache-2.0
+repository-code: https://github.com/SilverAsh7/p5-kernel-deficit-lean
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.22062707
+    description: Concept DOI for the preprint, resolving to the latest version.
+  - type: doi
+    value: 10.5281/zenodo.22062708
+    description: DOI for the preprint version of 2026-08-22.
+keywords:
+  - convex geometry
+  - discrete geometry
+  - visibility kernel
+  - star-shaped set
+  - convex hull
+  - Sibley's conjecture
+  - mixed area
+  - Minkowski inequality
+  - formal verification
+  - Lean 4
+preferred-citation:
+  type: article
+  title: >-
+    The Kernel Deficit Dominates Twice the Hull Deficit: A sharp strengthening
+    of Nakano's inequality
+  authors:
+    - family-names: Baker
+      given-names: Dakota Charles
+  year: 2026
+  doi: 10.5281/zenodo.22062707
