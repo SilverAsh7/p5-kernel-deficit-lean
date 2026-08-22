@@ -16,10 +16,12 @@ polygon edge-rearrangement proof for P5/B12.  It deliberately separates:
 * genuine simple, positively oriented polygonal cycles, which bound regions;
 * a companion constructed from a permutation of the original directed edges.
 
-The off-path helper declarations `enclosedRegion_eq_triangleFace_of_three`,
-`exists_positiveEarRemoval`, and `exists_positiveTriangulation`, together
-with the remaining critical core `exists_hullBoundaryBlockCertificate`,
-contain the current documented statement-first sorries.  The B90 fan cores
+The off-path helper declaration `exists_positiveEarRemoval` and the
+remaining critical core `exists_hullBoundaryBlockCertificate` contain the
+current documented statement-first sorries.  The triangle Jordan base case
+`enclosedRegion_eq_triangleFace_of_three` and the triangulation packaging
+`exists_positiveTriangulation` are proved below; the latter still consumes
+the sorried ear-removal step.  The B90 fan cores
 `exists_sortedFanCertificate` and
 `exists_sortedFanCertificate_of_cyclicSort`, and the Tier-3 finite rearrangement helpers
 `listPairDetSum_sorted_merge_le` and
@@ -1531,15 +1533,277 @@ structure PositiveEarRemoval {n : ℕ} (F : Polygon E (n + 1)) where
   signedArea_eq : signedArea F =
     signedArea (eraseVertex F ear) + triangleFaceDet F (earTriple ear) / 2
 
+/-- Shoelace signed area of a three-vertex cycle as a single determinant. -/
+private theorem signedArea_three (F : Polygon E 3) :
+    signedArea F = PlanarArea.det2 (F 1 - F 0) (F 2 - F 0) / 2 := by
+  simp only [signedArea, Fin.sum_univ_three]
+  rw [show finRotate 3 (0 : Fin 3) = 1 by decide,
+    show finRotate 3 (1 : Fin 3) = 2 by decide,
+    show finRotate 3 (2 : Fin 3) = 0 by decide]
+  simp only [PlanarArea.det2, PiLp.sub_apply]
+  ring
+
 /-- The bounded region of a genuine positive three-vertex cycle is exactly
-its one indexed closed triangle. -/
+its one indexed closed triangle.
+
+No Jordan-curve input is used: the boundary of a nondegenerate positive
+triangle is the frontier of its convex compact hull, computed through the
+barycentric coordinates of the affine basis formed by its three vertices,
+and the two complementary pieces are classified directly (interior: convex
+and bounded; exterior: contains an unbounded half-plane by Hahn-Banach
+point/closed separation). -/
 theorem enclosedRegion_eq_triangleFace_of_three (F : Polygon E 3)
     (hF : IsSimplePositiveCycle F) :
     enclosedRegion F = triangleFace F (0, 1, 2) := by
-  /- Statement-first base placeholder: this is the three-edge polygonal
-  Jordan-separation case for the literal bounded-component definition of
-  `enclosedRegion`. -/
-  sorry
+  classical
+  have hpos : 0 < signedArea F := hF.2.2.2.2
+  have hdet : 0 < PlanarArea.det2 (F 1 - F 0) (F 2 - F 0) := by
+    rw [signedArea_three] at hpos
+    linarith
+  -- Affine independence of the three vertices from the positive determinant.
+  have hnotcol : ¬Collinear ℝ ({F 0, F 1, F 2} : Set E) := by
+    intro hcol
+    rcases (collinear_iff_of_mem
+      (by simp : (F 0 : E) ∈ ({F 0, F 1, F 2} : Set E))).mp hcol with ⟨v, hv⟩
+    obtain ⟨a, ha⟩ := hv (F 1) (by simp)
+    obtain ⟨c, hc⟩ := hv (F 2) (by simp)
+    have ha' : F 1 - F 0 = a • v := by rw [ha]; simp [vadd_eq_add]
+    have hc' : F 2 - F 0 = c • v := by rw [hc]; simp [vadd_eq_add]
+    rw [ha', hc'] at hdet
+    have hz : PlanarArea.det2 (a • v) (c • v) = 0 := by
+      simp only [PlanarArea.det2, PiLp.smul_apply, smul_eq_mul]
+      ring
+    rw [hz] at hdet
+    exact lt_irrefl 0 hdet
+  have hvert : F.vertices = ![F 0, F 1, F 2] := List.ofFn_inj.mp rfl
+  have hAI : AffineIndependent ℝ F.vertices := by
+    rw [hvert]
+    exact affineIndependent_iff_not_collinear_set.mpr hnotcol
+  have htot : affineSpan ℝ (Set.range F.vertices) = ⊤ :=
+    hAI.affineSpan_eq_top_iff_card_eq_finrank_add_one.2 (by
+      simp [finrank_euclideanSpace])
+  let b : AffineBasis (Fin 3) ℝ E := ⟨F.vertices, hAI, htot⟩
+  set K : Set E := convexHull ℝ (Set.range F.vertices) with hKdef
+  have hKconvex : Convex ℝ K := convex_convexHull ℝ _
+  have hKcompact : IsCompact K := (Set.finite_range F.vertices).isCompact_convexHull ℝ
+  have hKclosed : IsClosed K := hKcompact.isClosed
+  have hrangeb : Set.range ⇑b = Set.range F.vertices := rfl
+  have hKcoord : K = {x : E | ∀ i, 0 ≤ b.coord i x} := by
+    rw [hKdef, ← hrangeb, b.convexHull_eq_nonneg_coord]
+  have hInt : interior K = {x : E | ∀ i, 0 < b.coord i x} := by
+    rw [hKdef, ← hrangeb, b.interior_convexHull]
+  -- Vertices are in the hull.
+  have hvK (i : Fin 3) : F i ∈ K := subset_convexHull ℝ _ ⟨i, rfl⟩
+  -- Barycentric representation of an arbitrary point.
+  have hcoordsum (x : E) : b.coord 0 x + b.coord 1 x + b.coord 2 x = 1 := by
+    have h := b.sum_coord_apply_eq_one x
+    rwa [Fin.sum_univ_three] at h
+  have hxrepr (x : E) :
+      x = b.coord 0 x • F 0 + b.coord 1 x • F 1 + b.coord 2 x • F 2 := by
+    have hxsum : ∑ l, b.coord l x = 1 := b.sum_coord_apply_eq_one x
+    have hxcomb := b.affineCombination_coord_eq_self x
+    rw [Finset.univ.affineCombination_eq_linear_combination ⇑b _ hxsum,
+      Fin.sum_univ_three] at hxcomb
+    exact hxcomb.symm
+  -- A closed edge kills the opposite barycentric coordinate.
+  have hcoord_seg (i j k : Fin 3) (hij : i ≠ j) (hik : i ≠ k) :
+      ∀ x ∈ segment ℝ (F j) (F k), b.coord i x = 0 := by
+    rintro x ⟨s, t, _, _, hst, rfl⟩
+    have h1 : b.coord i (F j) = 0 := b.coord_apply_ne hij
+    have h2 : b.coord i (F k) = 0 := b.coord_apply_ne hik
+    rw [Convex.combo_affine_apply (f := b.coord i) hst, h1, h2]
+    simp
+  -- Each closed edge lies inside the hull but misses the open interior.
+  have hseg_subset (j k : Fin 3) : segment ℝ (F j) (F k) ⊆ K :=
+    hKconvex.segment_subset (hvK j) (hvK k)
+  have hseg_not_int (i j k : Fin 3) (hij : i ≠ j) (hik : i ≠ k) :
+      ∀ x ∈ segment ℝ (F j) (F k), x ∉ interior K := by
+    intro x hx hxint
+    rw [hInt] at hxint
+    have hlt := hxint i
+    rw [hcoord_seg i j k hij hik x hx] at hlt
+    exact lt_irrefl 0 hlt
+  -- A hull point with a vanishing coordinate lies on the opposite edge.
+  have hK_nonneg (x : E) (hx : x ∈ K) : ∀ i, 0 ≤ b.coord i x := by
+    rw [hKcoord] at hx
+    exact hx
+  have hmem_seg12 (x : E) (hx : x ∈ K) (h0 : b.coord 0 x = 0) :
+      x ∈ segment ℝ (F 1) (F 2) := by
+    refine ⟨b.coord 1 x, b.coord 2 x, hK_nonneg x hx 1, hK_nonneg x hx 2, ?_, ?_⟩
+    · have h := hcoordsum x
+      rw [h0] at h
+      linarith
+    · have hx' := hxrepr x
+      rw [h0, zero_smul, zero_add] at hx'
+      exact hx'.symm
+  have hmem_seg20 (x : E) (hx : x ∈ K) (h1 : b.coord 1 x = 0) :
+      x ∈ segment ℝ (F 2) (F 0) := by
+    refine ⟨b.coord 2 x, b.coord 0 x, hK_nonneg x hx 2, hK_nonneg x hx 0, ?_, ?_⟩
+    · have h := hcoordsum x
+      rw [h1] at h
+      linarith
+    · have hx' := hxrepr x
+      rw [h1, zero_smul, add_zero] at hx'
+      exact (add_comm _ _).trans hx'.symm
+  have hmem_seg01 (x : E) (hx : x ∈ K) (h2 : b.coord 2 x = 0) :
+      x ∈ segment ℝ (F 0) (F 1) := by
+    refine ⟨b.coord 0 x, b.coord 1 x, hK_nonneg x hx 0, hK_nonneg x hx 1, ?_, ?_⟩
+    · have h := hcoordsum x
+      rw [h2] at h
+      linarith
+    · have hx' := hxrepr x
+      rw [h2, zero_smul, add_zero] at hx'
+      exact hx'.symm
+  -- The three closed edges of the polygon, as segments.
+  have hedge0 : F.edgeSet ℝ (0 : Fin 3) = segment ℝ (F 0) (F 1) := by
+    simp only [Polygon.edgeSet]
+    rw [show finRotate 3 (0 : Fin 3) = 1 by decide, affineSegment_eq_segment]
+  have hedge1 : F.edgeSet ℝ (1 : Fin 3) = segment ℝ (F 1) (F 2) := by
+    simp only [Polygon.edgeSet]
+    rw [show finRotate 3 (1 : Fin 3) = 2 by decide, affineSegment_eq_segment]
+  have hedge2 : F.edgeSet ℝ (2 : Fin 3) = segment ℝ (F 2) (F 0) := by
+    simp only [Polygon.edgeSet]
+    rw [show finRotate 3 (2 : Fin 3) = 0 by decide, affineSegment_eq_segment]
+  -- The polygon boundary is the frontier of the hull.
+  have hboundary : F.boundary ℝ = K \ interior K := by
+    apply Set.Subset.antisymm
+    · intro x hx
+      rcases Set.mem_iUnion.mp hx with ⟨i, hxi⟩
+      fin_cases i
+      · have hxi' : x ∈ F.edgeSet ℝ (0 : Fin 3) := hxi
+        rw [hedge0] at hxi'
+        exact ⟨hseg_subset 0 1 hxi',
+          hseg_not_int 2 0 1 (by decide) (by decide) x hxi'⟩
+      · have hxi' : x ∈ F.edgeSet ℝ (1 : Fin 3) := hxi
+        rw [hedge1] at hxi'
+        exact ⟨hseg_subset 1 2 hxi',
+          hseg_not_int 0 1 2 (by decide) (by decide) x hxi'⟩
+      · have hxi' : x ∈ F.edgeSet ℝ (2 : Fin 3) := hxi
+        rw [hedge2] at hxi'
+        exact ⟨hseg_subset 2 0 hxi',
+          hseg_not_int 1 2 0 (by decide) (by decide) x hxi'⟩
+    · rintro x ⟨hxK, hxNotInt⟩
+      obtain ⟨i, hi⟩ : ∃ i, b.coord i x = 0 := by
+        by_contra h
+        push Not at h
+        apply hxNotInt
+        rw [hInt]
+        intro l
+        exact lt_of_le_of_ne (hK_nonneg x hxK l) (Ne.symm (h l))
+      fin_cases i
+      · exact Set.mem_iUnion.mpr ⟨1, by
+          rw [hedge1]; exact hmem_seg12 x hxK hi⟩
+      · exact Set.mem_iUnion.mpr ⟨2, by
+          rw [hedge2]; exact hmem_seg20 x hxK hi⟩
+      · exact Set.mem_iUnion.mpr ⟨0, by
+          rw [hedge0]; exact hmem_seg01 x hxK hi⟩
+  have hbdK : F.boundary ℝ ⊆ K := by
+    rw [hboundary]
+    exact Set.sdiff_subset
+  have hcompl : (F.boundary ℝ)ᶜ = interior K ∪ Kᶜ := by
+    rw [hboundary, Set.sdiff_eq, Set.compl_inter, compl_compl]
+    exact Set.union_comm _ _
+  -- Interior points have a bounded complementary component.
+  have hIntBounded : ∀ x ∈ interior K,
+      Bornology.IsBounded (connectedComponentIn (F.boundary ℝ)ᶜ x) := by
+    intro x hx
+    have hxV : x ∈ (F.boundary ℝ)ᶜ := by
+      rw [hcompl]
+      exact Or.inl hx
+    have hdisj : Disjoint (interior K) Kᶜ :=
+      Set.disjoint_left.mpr fun a ha hc => hc (interior_subset ha)
+    have hcover : connectedComponentIn (F.boundary ℝ)ᶜ x ⊆ interior K ∪ Kᶜ := by
+      rw [← hcompl]
+      exact connectedComponentIn_subset _ _
+    rcases isPreconnected_connectedComponentIn.subset_or_subset isOpen_interior
+        hKclosed.isOpen_compl hdisj hcover with hsub | hsub
+    · exact hKcompact.isBounded.subset (hsub.trans interior_subset)
+    · exact absurd (interior_subset hx) (hsub (mem_connectedComponentIn hxV))
+  -- Points outside the hull have an unbounded complementary component.
+  have hOutUnbounded : ∀ x : E, x ∉ K →
+      ¬Bornology.IsBounded (connectedComponentIn (F.boundary ℝ)ᶜ x) := by
+    intro x hx hbdd
+    obtain ⟨g, u, hgx, hsep⟩ :=
+      geometric_hahn_banach_point_closed hKconvex hKclosed hx
+    have hgF0 : u < g (F 0) := hsep (F 0) (hvK 0)
+    have hgd : g (x - F 0) < 0 := by
+      rw [map_sub]
+      linarith
+    have hdne : x - F 0 ≠ 0 := by
+      intro h
+      rw [h, map_zero] at hgd
+      exact lt_irrefl 0 hgd
+    have hdnorm : 0 < ‖x - F 0‖ := norm_pos_iff.mpr hdne
+    have hHconv : Convex ℝ {y : E | g y < u} :=
+      convex_halfSpace_lt ⟨map_add g, map_smul g⟩ u
+    have hHsubV : {y : E | g y < u} ⊆ (F.boundary ℝ)ᶜ := by
+      intro y hy hyB
+      have hyK : y ∈ K := hbdK hyB
+      simp only [Set.mem_ofPred_eq] at hy
+      exact absurd (hsep y hyK) (not_lt.mpr hy.le)
+    have hHmem : x ∈ {y : E | g y < u} := hgx
+    have hHsub : {y : E | g y < u} ⊆ connectedComponentIn (F.boundary ℝ)ᶜ x :=
+      hHconv.isPreconnected.subset_connectedComponentIn hHmem hHsubV
+    obtain ⟨C, hC⟩ := hbdd.exists_norm_le
+    have hray : ∀ s : ℝ, 0 ≤ s → x + s • (x - F 0) ∈ {y : E | g y < u} := by
+      intro s hs
+      have hmap : g (x + s • (x - F 0)) = g x + s * g (x - F 0) := by
+        rw [map_add, map_smul, smul_eq_mul]
+      simp only [Set.mem_ofPred_eq, hmap]
+      have hns : s * g (x - F 0) ≤ 0 :=
+        mul_nonpos_of_nonneg_of_nonpos hs hgd.le
+      linarith
+    have hxnorm : ‖x‖ ≤ C := hC x (hHsub hHmem)
+    set s : ℝ := (C + ‖x‖ + 1) / ‖x - F 0‖ with hs_def
+    have hs : 0 ≤ s := by
+      apply div_nonneg _ hdnorm.le
+      have hnx := norm_nonneg x
+      linarith
+    have hynorm : ‖x + s • (x - F 0)‖ ≤ C := hC _ (hHsub (hray s hs))
+    have h1 : ‖s • (x - F 0)‖ = s * ‖x - F 0‖ := by
+      rw [norm_smul, Real.norm_of_nonneg hs]
+    have hlow : s * ‖x - F 0‖ - ‖x‖ ≤ ‖x + s • (x - F 0)‖ := by
+      have htri := norm_sub_le (x + s • (x - F 0)) x
+      rw [add_sub_cancel_left, h1] at htri
+      linarith
+    have hmul : s * ‖x - F 0‖ = C + ‖x‖ + 1 :=
+      div_mul_cancel₀ _ (ne_of_gt hdnorm)
+    rw [hmul] at hlow
+    linarith
+  -- The indexed triangle face is the hull.
+  have hrange : Set.range F.vertices = {F 0, F 1, F 2} := by
+    ext x
+    simp only [Set.mem_range, Set.mem_insert_iff, Set.mem_singleton_iff]
+    constructor
+    · rintro ⟨i, rfl⟩
+      fin_cases i
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl)
+    · rintro (rfl | rfl | rfl)
+      · exact ⟨0, rfl⟩
+      · exact ⟨1, rfl⟩
+      · exact ⟨2, rfl⟩
+  have hface : triangleFace F (0, 1, 2) = K := by
+    rw [hKdef, hrange]
+    rfl
+  rw [hface]
+  ext x
+  simp only [enclosedRegion, Set.mem_union, Set.mem_ofPred_eq, Set.mem_compl_iff]
+  constructor
+  · rintro (hxB | ⟨_, hxbdd⟩)
+    · exact hbdK hxB
+    · by_contra hxK
+      exact hOutUnbounded x hxK hxbdd
+  · intro hxK
+    by_cases hxInt : x ∈ interior K
+    · right
+      refine ⟨?_, hIntBounded x hxInt⟩
+      rw [hboundary]
+      exact fun hmem => hmem.2 hxInt
+    · left
+      rw [hboundary]
+      exact ⟨hxK, hxInt⟩
 
 /-- Every genuine simple positive cycle with at least four vertices admits
 one positive ear-removal step using the explicit `Fin.succAbove` deletion. -/
@@ -1551,14 +1815,102 @@ theorem exists_positiveEarRemoval {n : ℕ} (F : Polygon E (n + 1))
   degeneracies and the literal region decomposition. -/
   sorry
 
+/-- Base triangulation of a genuine positive triangle: one face. -/
+private def baseTriangulation (F : Polygon E 3) (hF : IsSimplePositiveCycle F) :
+    PositiveTriangulation F where
+  faceCount := 1
+  face := fun _ => ((0 : Fin 3), (1 : Fin 3), (2 : Fin 3))
+  faceDet_nonneg := by
+    intro k
+    have hpos : 0 < signedArea F := hF.2.2.2.2
+    rw [signedArea_three] at hpos
+    change 0 ≤ PlanarArea.det2 (F 1 - F 0) (F 2 - F 0)
+    linarith
+  cover := by
+    rw [enclosedRegion_eq_triangleFace_of_three F hF]
+    ext x
+    simp [Set.mem_iUnion]
+  aeDisjoint := by
+    intro i j hij
+    exact absurd (Subsingleton.elim i j) hij
+  signedArea_eq_sum := by
+    rw [Fin.sum_univ_one, signedArea_three]
+    rfl
+
+/-- One positive ear-removal step extends a triangulation certificate of the
+remaining polygon to one of the original polygon. -/
+private def stepTriangulation {m : ℕ} (F : Polygon E (m + 1))
+    (R : PositiveEarRemoval F)
+    (T' : PositiveTriangulation (eraseVertex F R.ear)) :
+    PositiveTriangulation F where
+  faceCount := T'.faceCount + 1
+  face := Fin.cons (earTriple R.ear)
+    (fun k => (R.ear.succAbove (T'.face k).1, R.ear.succAbove (T'.face k).2.1,
+      R.ear.succAbove (T'.face k).2.2))
+  faceDet_nonneg := by
+    intro k
+    rcases Fin.eq_zero_or_eq_succ k with rfl | ⟨k', rfl⟩
+    · simpa only [Fin.cons_zero] using R.earDet_nonneg
+    · simp only [Fin.cons_succ]
+      exact T'.faceDet_nonneg k'
+  cover := by
+    have hface : ∀ k : Fin T'.faceCount,
+        triangleFace F (R.ear.succAbove (T'.face k).1,
+          R.ear.succAbove (T'.face k).2.1, R.ear.succAbove (T'.face k).2.2) =
+          triangleFace (eraseVertex F R.ear) (T'.face k) := fun _ => rfl
+    rw [R.cover, T'.cover]
+    ext x
+    simp only [Set.mem_union, Set.mem_iUnion, Fin.exists_fin_succ,
+      Fin.cons_zero, Fin.cons_succ, hface]
+    tauto
+  aeDisjoint := by
+    have hsubset : ∀ k : Fin T'.faceCount,
+        triangleFace (eraseVertex F R.ear) (T'.face k) ⊆
+          enclosedRegion (eraseVertex F R.ear) := by
+      intro k
+      rw [T'.cover]
+      exact Set.subset_iUnion
+        (fun k => triangleFace (eraseVertex F R.ear) (T'.face k)) k
+    intro i j hij
+    rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨i', rfl⟩ <;>
+      rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
+    · exact absurd rfl hij
+    · simp only [Fin.cons_zero, Fin.cons_succ]
+      exact R.aeDisjoint.symm.mono (subset_refl _) (hsubset j')
+    · simp only [Fin.cons_zero, Fin.cons_succ]
+      exact R.aeDisjoint.mono (hsubset i') (subset_refl _)
+    · simp only [Fin.cons_succ]
+      exact T'.aeDisjoint (fun h => hij (congrArg Fin.succ h))
+  signedArea_eq_sum := by
+    have hdet : ∀ k : Fin T'.faceCount,
+        triangleFaceDet F (R.ear.succAbove (T'.face k).1,
+          R.ear.succAbove (T'.face k).2.1, R.ear.succAbove (T'.face k).2.2) =
+          triangleFaceDet (eraseVertex F R.ear) (T'.face k) := fun _ => rfl
+    rw [Fin.sum_univ_succ]
+    simp only [Fin.cons_zero, Fin.cons_succ, hdet]
+    rw [← T'.signedArea_eq_sum, R.signedArea_eq]
+    ring
+
 /-- Every genuine simple positive polygonal cycle admits a positive
-triangulation certificate. -/
+triangulation certificate.
+
+The base case is the proved triangle Jordan identification above; the
+induction step consumes one positive ear removal per vertex and therefore
+still depends transitively on the sorried `exists_positiveEarRemoval`. -/
 theorem exists_positiveTriangulation {n : ℕ} (F : Polygon E n)
     (hF : IsSimplePositiveCycle F) : Nonempty (PositiveTriangulation F) := by
-  /- Statement-first infrastructure placeholder: this is the missing general
-  simple-polygon triangulation theorem, including the polygonal Jordan-region
-  identification and the oriented shoelace telescoping identity. -/
-  sorry
+  induction n with
+  | zero => exact absurd hF.1 (by omega)
+  | succ m ih =>
+    by_cases hcard : 4 ≤ m + 1
+    · obtain ⟨R⟩ := exists_positiveEarRemoval F hcard hF
+      obtain ⟨T'⟩ := ih (eraseVertex F R.ear) R.remaining_isSimplePositiveCycle
+      exact ⟨stepTriangulation F R T'⟩
+    · have hm : m = 2 := by
+        have h3 := hF.1
+        omega
+      subst hm
+      exact ⟨baseTriangulation F hF⟩
 
 /-- Shoelace signed area agrees with ordinary Lebesgue area for a genuine
 simple positively oriented polygonal cycle. -/

@@ -8,3 +8,4 @@ import MathLab.P5.SKV
 import MathLab.P5.C1
 import MathLab.P5.KernelDeficit
 import MathLab.P6.EQ3T2Algebra
+import MathLab.P5.KernelDefinitionBridge
