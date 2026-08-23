@@ -21,10 +21,12 @@ definitional-faithfulness questions a referee asks about `MathLab.P5.c1`:
   1/2 at which C1 holds with equality, ruling out the reading in which every
   quantity is null and the theorem is `0 ≤ 0`.
 
-This module is deliberately NOT imported by `MathLab.lean`: it is
-certification of the main statement, not a dependency of it, and keeping it
-out of the umbrella preserves the property that the headline closure is
-exactly what `MathLab.P5.KernelDeficit` exports.  Compile it directly with
+This module is imported by `MathLab.lean`, so a plain `lake build` verifies
+it along with everything else the paper claims.  It is nevertheless a strict
+leaf of the import DAG: nothing else imports it, so it cannot enter the
+dependency closure of `MathLab.P5.c1`, whose axioms and 8,715-job package
+target are unchanged by its presence.  It certifies the main statement rather
+than contributing to it.  To compile it alone, use
 `lake env lean MathLab/P5/KernelDefinitionBridge.lean`.
 -/
 import MathLab.P5.KernelDeficit
