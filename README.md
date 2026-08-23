@@ -15,8 +15,9 @@ sharp strengthening of Nakano's inequality*, Zenodo, 2026,
 <https://doi.org/10.5281/zenodo.22062707> (CC BY 4.0).
 
 The link above is the Zenodo *concept* DOI and always resolves to the latest
-version.  To cite this exact text, use the version DOI
-<https://doi.org/10.5281/zenodo.22062708>.  Machine-readable citation metadata
+version.  To cite an exact text, use the version DOI: the current version (v2) is
+<https://doi.org/10.5281/zenodo.22064316>, and the first deposit of
+2026-08-22 is <https://doi.org/10.5281/zenodo.22062708>.  Machine-readable citation metadata
 is in [`CITATION.cff`](CITATION.cff).
 
 ## Headline theorems

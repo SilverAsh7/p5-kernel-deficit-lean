@@ -26,8 +26,11 @@ identifiers:
     value: 10.5281/zenodo.22062707
     description: Concept DOI for the preprint, resolving to the latest version.
   - type: doi
+    value: 10.5281/zenodo.22064316
+    description: DOI for the current preprint version (v2).
+  - type: doi
     value: 10.5281/zenodo.22062708
-    description: DOI for the preprint version of 2026-08-22.
+    description: DOI for the first deposited version of 2026-08-22.
 keywords:
   - convex geometry
   - discrete geometry
