@@ -14,5 +14,9 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.33.0"
 
+[[require]]
+name = "schoenflies-lean"
+path = "vendor/schoenflies-lean"
+
 [[lean_lib]]
 name = "MathLab"

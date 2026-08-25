@@ -383,8 +383,9 @@ example : ∃ F : Polygon E 3, IsSimplePositiveCycle F :=
   triangulation, generator set, or uniform selector is quantified in advance.
 * **Dependency firewall.** After the Phase-2 statement audit passed this exact
   signature with no delta, the proof consumes the axiom-clean public `S_zero`
-  API for B12.  It does not use the admitted triangulation, shoelace-area, or
-  general rearrangement routes.
+  API for B12.  It does not depend on the separately packaged
+  positive-triangulation area certificate, shoelace/region-area bridge, or
+  general rearrangement route.
 -/
 
 #print axioms c1

@@ -2873,24 +2873,6 @@ theorem edgeSupportSum_le_two_signedArea
       rw [MathLab.PolygonRearrangement.signedArea]
       ring
 
-/-- **KERNEL-SUPPORT.**  The general simple-polygon area conversion recovers
-the ordinary-area form of the signed support estimate. -/
-theorem edgeSupportSum_le_two_polygonArea
-    (K : Set Point) (hKcv : Convex ℝ K) (hKcp : IsCompact K) (hKne : K.Nonempty)
-    {n : ℕ} (F : Polygon Point n)
-    (hF : MathLab.PolygonRearrangement.IsSimplePositiveCycle F)
-    (hside : ∀ i : Fin n, ∀ y ∈ K,
-      ⟪y, outwardNormal (MathLab.PolygonRearrangement.edgeVec F i)⟫_ℝ ≤
-        ⟪F i, outwardNormal (MathLab.PolygonRearrangement.edgeVec F i)⟫_ℝ) :
-    edgeSupportSum K (MathLab.PolygonRearrangement.closedWalkOfPolygon F) ≤
-      2 * MathLab.PolygonRearrangement.polygonArea F := by
-  calc
-    edgeSupportSum K (MathLab.PolygonRearrangement.closedWalkOfPolygon F) ≤
-        2 * MathLab.PolygonRearrangement.signedArea F :=
-      edgeSupportSum_le_two_signedArea K hKcp hKne F hside
-    _ = 2 * MathLab.PolygonRearrangement.polygonArea F := by
-      rw [MathLab.PolygonRearrangement.signedArea_eq_polygonArea F hF]
-
 /-- Sorting only permutes the directed edges, so the support sum is
 unchanged. -/
 theorem edgeSupportSum_sortedCompanion {n : ℕ} (K : Set Point)

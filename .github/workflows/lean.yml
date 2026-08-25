@@ -13,4 +13,56 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      - name: Source hygiene
+        shell: bash
+        run: |
+          if rg -n --glob '*.lean' '^\s*(sorry|admit)(\s|$)|^\s*axiom\s+[A-Za-z_]|^\s*unsafe\s+(def|theorem|opaque|axiom)|\bnative_decide\b' MathLab
+          then
+            exit 1
+          fi
+          if rg -n --glob '*.lean' '^\s*(sorry|admit)(\s|$)|^\s*unsafe\s+(def|theorem|opaque)|\bnative_decide\b' vendor/schoenflies-lean/Schoenflies vendor/schoenflies-lean/Schoenflies.lean
+          then
+            exit 1
+          fi
+          test ! -e vendor/schoenflies-lean/Comparator
+
       - uses: leanprover/lean-action@v1
+        with:
+          build: true
+          build-args: MathLab.Research
+          use-github-cache: false
+          axiom-audit: true
+          axiom-audit-root: MathLab
+          axiom-audit-allow: propext,Classical.choice,Quot.sound
+
+      - name: Audit full research aggregate axioms
+        shell: bash
+        env:
+          AXIOM_AUDIT_REF: v0.1.2
+          AXIOM_AUDIT_SHA: 46024e005996495c65ef609368e11ab39c4222e3
+        run: |
+          set -euo pipefail
+          audit_dir="$(mktemp -d "${RUNNER_TEMP}/axiom-audit.XXXXXX")"
+          trap 'rm -rf "$audit_dir"' EXIT
+          git clone --depth 1 --branch "$AXIOM_AUDIT_REF" \
+            https://github.com/leanprover-community/axiom-audit.git "$audit_dir"
+          test "$(git -C "$audit_dir" rev-parse HEAD)" = "$AXIOM_AUDIT_SHA"
+          cp lean-toolchain "$audit_dir/"
+          (
+            cd "$audit_dir"
+            lake build
+          )
+          lake env "$audit_dir/.lake/build/bin/axiom-audit" \
+            --root MathLab \
+            --modules MathLab.Research \
+            --allow propext,Classical.choice,Quot.sound
+
+      - name: Exact release gates
+        shell: bash
+        run: |
+          lake build MathLab.P5.KernelDeficit
+          lake env lean MathLab/P5/KernelDeficit.lean
+          lake build
+          lake build MathLab.Research
+          git diff --exit-code

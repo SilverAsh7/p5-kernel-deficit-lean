@@ -16,21 +16,21 @@ polygon edge-rearrangement proof for P5/B12.  It deliberately separates:
 * genuine simple, positively oriented polygonal cycles, which bound regions;
 * a companion constructed from a permutation of the original directed edges.
 
-The off-path helper declaration `exists_positiveEarRemoval` and the
-remaining critical core `exists_hullBoundaryBlockCertificate` contain the
-current documented statement-first sorries.  The triangle Jordan base case
-`enclosedRegion_eq_triangleFace_of_three` and the triangulation packaging
-`exists_positiveTriangulation` are proved below; the latter still consumes
-the sorried ear-removal step.  The B90 fan cores
+The production core in this file is axiom-clean. The
+triangle Jordan base case `enclosedRegion_eq_triangleFace_of_three` is proved
+below, and the general ear induction is exposed through the conditional
+engine `exists_positiveTriangulation_of_positiveEarRemoval`. Kernel-checked
+providers for general ear removal and hull-boundary order, together with their
+exact public wrappers, live in the explicit extension
+`MathLab.Geometry.PolygonRearrangementResearch`.
+The B90 fan cores
 `exists_sortedFanCertificate` and
 `exists_sortedFanCertificate_of_cyclicSort`, and the Tier-3 finite rearrangement helpers
 `listPairDetSum_sorted_merge_le` and
 `orderedDetSum_perm_le_of_linearPolarSort` are proved below.  Consequently
 the B90 area bridge `signedArea_sortedCompanion_eq_companionArea` and the
-headline `edgeSortMax` are axiom-clean.  The declarations
-`signedArea_eq_polygonArea`, `exists_virtualHullBlockReversal`, and `cvx`
-have no local sorry but still transitively depend on the remaining off-path
-or hull-boundary geometric cores.
+headline `edgeSortMax`, the strict-radial B99 certificate, and the conditional
+general hull-reversal engine are axiom-clean.
 -/
 
 open MeasureTheory Set
@@ -1805,16 +1805,6 @@ theorem enclosedRegion_eq_triangleFace_of_three (F : Polygon E 3)
       rw [hboundary]
       exact ⟨hxK, hxInt⟩
 
-/-- Every genuine simple positive cycle with at least four vertices admits
-one positive ear-removal step using the explicit `Fin.succAbove` deletion. -/
-theorem exists_positiveEarRemoval {n : ℕ} (F : Polygon E (n + 1))
-    (hcard : 4 ≤ n + 1) (hF : IsSimplePositiveCycle F) :
-    Nonempty (PositiveEarRemoval F) := by
-  /- Statement-first induction-step placeholder: this is the missing
-  polygonal two-ears/Jordan-splitting theorem, including collinear-ear
-  degeneracies and the literal region decomposition. -/
-  sorry
-
 /-- Base triangulation of a genuine positive triangle: one face. -/
 private def baseTriangulation (F : Polygon E 3) (hF : IsSimplePositiveCycle F) :
     PositiveTriangulation F where
@@ -1891,19 +1881,19 @@ private def stepTriangulation {m : ℕ} (F : Polygon E (m + 1))
     rw [← T'.signedArea_eq_sum, R.signedArea_eq]
     ring
 
-/-- Every genuine simple positive polygonal cycle admits a positive
-triangulation certificate.
-
-The base case is the proved triangle Jordan identification above; the
-induction step consumes one positive ear removal per vertex and therefore
-still depends transitively on the sorried `exists_positiveEarRemoval`. -/
-theorem exists_positiveTriangulation {n : ℕ} (F : Polygon E n)
-    (hF : IsSimplePositiveCycle F) : Nonempty (PositiveTriangulation F) := by
+/-- Conditional positive-triangulation engine.  The triangle base case and
+all induction packaging are kernel-clean; callers supply exactly the missing
+four-or-more-vertex ear-removal theorem. -/
+theorem exists_positiveTriangulation_of_positiveEarRemoval
+    (hear : ∀ {m : ℕ} (G : Polygon E (m + 1)),
+      4 ≤ m + 1 → IsSimplePositiveCycle G → Nonempty (PositiveEarRemoval G))
+    {n : ℕ} (F : Polygon E n) (hF : IsSimplePositiveCycle F) :
+    Nonempty (PositiveTriangulation F) := by
   induction n with
   | zero => exact absurd hF.1 (by omega)
   | succ m ih =>
     by_cases hcard : 4 ≤ m + 1
-    · obtain ⟨R⟩ := exists_positiveEarRemoval F hcard hF
+    · obtain ⟨R⟩ := hear F hcard hF
       obtain ⟨T'⟩ := ih (eraseVertex F R.ear) R.remaining_isSimplePositiveCycle
       exact ⟨stepTriangulation F R T'⟩
     · have hm : m = 2 := by
@@ -1912,12 +1902,11 @@ theorem exists_positiveTriangulation {n : ℕ} (F : Polygon E n)
       subst hm
       exact ⟨baseTriangulation F hF⟩
 
-/-- Shoelace signed area agrees with ordinary Lebesgue area for a genuine
-simple positively oriented polygonal cycle. -/
-theorem signedArea_eq_polygonArea {n : ℕ} (F : Polygon E n)
-    (hF : IsSimplePositiveCycle F) :
+/-- Conditional shoelace-to-Lebesgue-area engine.  A literal positive
+triangulation certificate is the only input beyond the polygon itself. -/
+theorem signedArea_eq_polygonArea_of_positiveTriangulation {n : ℕ}
+    (F : Polygon E n) (T : PositiveTriangulation F) :
     signedArea F = polygonArea F := by
-  let T : PositiveTriangulation F := (exists_positiveTriangulation F hF).some
   have hface (k : Fin T.faceCount) :
       (volume (triangleFace F (T.face k))).toReal =
         triangleFaceDet F (T.face k) / 2 := by
@@ -7024,18 +7013,6 @@ theorem exists_virtualHullBlockReversal_of_strictRadialFan {n : ℕ}
     rw [hQid, signedArea_closedWalkOfPolygon, hhull]
     ring
 
-/-- The missing geometric common-boundary-order step for four or more
-vertices: the extreme hull vertices cut a simple positive polygon boundary
-into consecutive chains whose resultant chords form the counterclockwise hull
-walk.  This statement asserts only the exact block data consumed by B91, not
-a triangulation, pocket decomposition, or simplicity of the virtual reversal. -/
-private theorem exists_hullBoundaryBlockCertificate {n : ℕ}
-    (F : Polygon E n) (hF : IsSimplePositiveCycle F) (hcard : 4 ≤ n) :
-    Nonempty (HullBoundaryBlockCertificate F) := by
-  /- Statement-first geometric gap: formalize the Jordan/common-boundary cyclic
-  order of the extreme vertices, including collinear hull contacts. -/
-  sorry
-
 /-- The exact intermediate data consumed by the virtual-hull area identity: a
 coarsened counterclockwise hull walk, its ordinary hull-area identification,
 and an existential edge permutation with the required pair-area split.
@@ -7055,14 +7032,17 @@ private structure HullWalkReversalAreaCertificate {n : ℕ}
     ((closedWalkOfPolygon F).permute τ).signedArea + signedArea F =
       2 * hullWalk.signedArea
 
-/-- A genuine simple positive polygon admits the coarsened hull-walk area
-certificate required by the existential virtual reversal theorem. -/
-private theorem exists_hullWalkReversalAreaCertificate {n : ℕ}
-    (F : Polygon E n) (hF : IsSimplePositiveCycle F) :
+/-- Conditional hull-walk reversal packaging.  Callers provide the exact
+four-or-more-vertex hull-boundary certificate; the triangular branch and all
+block-reversal algebra remain kernel-clean here. -/
+private theorem
+    exists_hullWalkReversalAreaCertificate_of_hullBoundaryBlockCertificate
+    {n : ℕ} (F : Polygon E n) (hF : IsSimplePositiveCycle F)
+    (hcertificate : 4 ≤ n → Nonempty (HullBoundaryBlockCertificate F)) :
     Nonempty (HullWalkReversalAreaCertificate F) := by
   by_cases hcard : 4 ≤ n
   · let B : HullBoundaryBlockCertificate F :=
-      (exists_hullBoundaryBlockCertificate F hF hcard).some
+      (hcertificate hcard).some
     have hflat : B.blocks.flatten.Perm (List.finRange n) := by
       rw [B.flatten_eq]
       exact List.rotate_perm _ _
@@ -7300,20 +7280,18 @@ private theorem exists_hullWalkReversalAreaCertificate {n : ℕ}
       rw [hQid, hQarea, hSarea, hQarea]
       ring
 
-/-- **VIRTUAL-HULL-CERTIFICATE.** This theorem exposes only the downstream
-certificate extracted from the verified full hull-block-reversal construction:
-existence of an edge permutation with the required signed-area identity. Its
-type does not assert that the witness permutation is assembled from hull-chain
-block reversals, and it must not be cited as formal certification of that
-stronger structural claim. The permuted walk is deliberately not asserted to
-be simple. -/
-theorem exists_virtualHullBlockReversal {n : ℕ} (F : Polygon E n)
-    (hF : IsSimplePositiveCycle F) :
+/-- Conditional virtual-hull certificate engine.  It exposes the exact
+downstream existential identity while requiring only the four-or-more-vertex
+hull-boundary certificate used by the internal block-reversal packaging. -/
+theorem exists_virtualHullBlockReversal_of_hullBoundaryBlockCertificate
+    {n : ℕ} (F : Polygon E n) (hF : IsSimplePositiveCycle F)
+    (hcertificate : 4 ≤ n → Nonempty (HullBoundaryBlockCertificate F)) :
     ∃ τ : Equiv.Perm (Fin n),
       ((closedWalkOfPolygon F).permute τ).signedArea =
         2 * hullArea F - signedArea F := by
   let C : HullWalkReversalAreaCertificate F :=
-    (exists_hullWalkReversalAreaCertificate F hF).some
+    (exists_hullWalkReversalAreaCertificate_of_hullBoundaryBlockCertificate
+      F hF hcertificate).some
   refine ⟨C.τ, ?_⟩
   have hH := signedArea_sortedCompanion_eq_companionArea C.hullWalk
     (Equiv.refl (Fin C.hullEdgeCount)) C.hullSort
@@ -7322,38 +7300,6 @@ theorem exists_virtualHullBlockReversal {n : ℕ} (F : Polygon E n)
     rfl
   rw [hperm, C.hullArea_eq] at hH
   linarith [C.reversalArea]
-
-/-- **CVX (sorted-edge companion inequality).**  For every genuine
-positive-area, positively oriented simple polygonal region, the convex
-companion obtained by cyclically sorting exactly the same directed boundary
-edges satisfies `area(Sor(F)) + area(F) ≥ 2 area(conv(F))`.
-
-Collinear consecutive vertices and repeated edge directions are admitted by
-`IsSimplePositiveCycle`; zero edges are removed only at the representation
-boundary by its nondegeneracy condition. -/
-theorem cvx {n : ℕ} (F : Polygon E n) (hF : IsSimplePositiveCycle F)
-    (σ : Equiv.Perm (Fin n))
-    (hσ : (closedWalkOfPolygon F).IsCyclicCCWEdgeSort σ) :
-    2 * hullArea F ≤ polygonArea F + (closedWalkOfPolygon F).companionArea σ := by
-  let Q := closedWalkOfPolygon F
-  obtain ⟨τ, hτ⟩ := exists_virtualHullBlockReversal F hF
-  let ρ : Equiv.Perm (Fin n) := σ.trans τ.symm
-  have hρ : (Q.permute τ).IsCyclicCCWEdgeSort ρ := by
-    rcases hσ with ⟨k, hk⟩
-    refine ⟨k, ?_⟩
-    intro p hp
-    simpa only [Q, ρ, ClosedWalk.edge_permute, Equiv.trans_apply,
-      Equiv.apply_symm_apply] using hk p hp
-  have hwalk : (Q.permute τ).sortedCompanion ρ = Q.sortedCompanion σ := by
-    cases Q
-    simp [ClosedWalk.sortedCompanion, ClosedWalk.permute, ρ]
-  have hcomp : (Q.permute τ).companionArea ρ = Q.companionArea σ := by
-    simp only [ClosedWalk.companionArea, hwalk]
-  have hbound : 2 * hullArea F - signedArea F ≤ Q.companionArea σ := by
-    rw [← hτ]
-    exact (edgeSortMax (Q.permute τ) ρ hρ).trans_eq hcomp
-  rw [signedArea_eq_polygonArea F hF] at hbound
-  linarith
 
 /-! ## Nontriviality and degeneracy checks -/
 
@@ -7548,9 +7494,8 @@ end MathLab.PolygonRearrangement
 
 #print axioms MathLab.PolygonRearrangement.EdgeChain.lineIntegral_reverse
 #print axioms MathLab.PolygonRearrangement.enclosedRegion_eq_triangleFace_of_three
-#print axioms MathLab.PolygonRearrangement.exists_positiveEarRemoval
-#print axioms MathLab.PolygonRearrangement.exists_positiveTriangulation
-#print axioms MathLab.PolygonRearrangement.signedArea_eq_polygonArea
+#print axioms MathLab.PolygonRearrangement.exists_positiveTriangulation_of_positiveEarRemoval
+#print axioms MathLab.PolygonRearrangement.signedArea_eq_polygonArea_of_positiveTriangulation
 #print axioms MathLab.PolygonRearrangement.exists_isCyclicCCWEdgeSort
 #print axioms MathLab.PolygonRearrangement.isCyclicCCWEdgeSort_refl_of_injective_strictRadial_support
 #print axioms MathLab.PolygonRearrangement.sortedSignedArea_max
@@ -7558,7 +7503,6 @@ end MathLab.PolygonRearrangement
 #print axioms MathLab.PolygonRearrangement.edgeSortMax
 #print axioms MathLab.PolygonRearrangement.strictRadialFan_hullBoundaryBlockCertificate
 #print axioms MathLab.PolygonRearrangement.exists_virtualHullBlockReversal_of_strictRadialFan
-#print axioms MathLab.PolygonRearrangement.exists_virtualHullBlockReversal
-#print axioms MathLab.PolygonRearrangement.cvx
+#print axioms MathLab.PolygonRearrangement.exists_virtualHullBlockReversal_of_hullBoundaryBlockCertificate
 #print axioms MathLab.PolygonRearrangement.triangle_isSimplePositiveCycle
 #print axioms MathLab.PolygonRearrangement.triangle_isCyclicCCWEdgeSort

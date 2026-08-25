@@ -27,10 +27,13 @@ From the Lake project directory (`lean/MathLab/` in the research checkout, or
 the repository root in the standalone distribution), run:
 
 ```text
-lake env lean MathLab/P5/KernelDeficit.lean
 lake build MathLab.P5.KernelDeficit
+lake env lean MathLab/P5/KernelDeficit.lean
 lake build
 ```
+
+The named build comes first so a source-only fresh extraction creates the
+project's local `.olean` files before the direct compiler check.
 
 The entry module prints the axioms of both public statements.  The bracketed
 axiom set on each labeled output line is exactly:
@@ -47,18 +50,34 @@ who only want to verify the headline result need import only
 
 ## Source distribution
 
-`lean/P5-kernel-deficit-lean.zip` is the portable source package.  It contains
-the Lake project metadata, pinned toolchain and Mathlib manifest, this guide,
-and all imported Lean sources needed by the entry module.  It deliberately
-omits `.lake` build caches and research scratch files.  After extraction, run
-the three commands above from the archive's `P5-kernel-deficit-lean/`
-directory.
+`lean/P5-kernel-deficit-lean-v6.zip` is the portable source package accompanying
+preprint v6.  It contains the Lake project metadata, pinned toolchain and
+Mathlib manifest, this guide, every imported source needed by the public entry
+module and the explicit `MathLab.Research` extension, and the source-only
+vendored Schoenflies/Jordan dependency with its license and upstream record.
+The proof architecture currently uses named `*Scratch.lean` modules, so their
+full transitive import closure is included; `.lake` build caches are omitted.
+After extraction, run the three commands above from the archive's
+`P5-kernel-deficit-lean-v6/` directory. To compile the separately packaged
+general-polygon route as well, run:
 
-The GitHub repository contains the same source-only package.  Its root
-`README.md` is a copy of this guide.
+```text
+lake build MathLab.Research
+```
+
+That research target is admission-free. Its general ear-removal,
+triangulation, shoelace/region-area, virtual-hull, and sorted-companion
+theorems all report exactly `[propext, Classical.choice, Quot.sound]`.
+
+The earlier `lean/P5-kernel-deficit-lean.zip` and the pinned GitHub snapshot
+remain historical pre-split packages. The v6 archive retains the cleaner
+production/research separation while supplying checked proofs on both sides.
+The standalone archive's root `README.md` is a copy of this guide.
 
 ## License
 
 The Math Lab sources are released under the Apache License 2.0.  The vendored
 HoBrunnMinkowski development retains its own included Apache 2.0 license and
-attribution.
+attribution. The source-only `schoenflies-lean` dependency is also Apache-2.0;
+its included `LICENSE` and `UPSTREAM.md` record the upstream revision and local
+Lean/Mathlib compatibility patch.

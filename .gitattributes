@@ -1,0 +1,11 @@
+* text=auto
+
+*.lean text eol=lf
+*.md text eol=lf
+*.cff text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+LICENSE text eol=lf
+
+# Preserve the vendored upstream's intentional whitespace.
+vendor/schoenflies-lean/** whitespace=-blank-at-eol,-blank-at-eof

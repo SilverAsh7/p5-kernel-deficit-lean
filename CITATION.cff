@@ -1,20 +1,26 @@
 cff-version: 1.2.0
 message: >-
   If you use this formalization or the accompanying preprint, please cite the
-  preprint via its Zenodo DOI.
+  evolving preprint through its Zenodo concept DOI.
 title: >-
   The Kernel Deficit Dominates Twice the Hull Deficit: A sharp strengthening of
   Nakano's inequality
+version: v6
+date-released: 2026-08-24
 abstract: >-
   Lean 4 formalization accompanying the preprint. For a simple polygon F, the
   kernel K(F) is the set of points that see all of F. The main theorem is the
   sharp inequality area(F)(area(F) - area(K)) >= 2 area(K)(area(C) - area(F)),
-  where C is the convex hull, equivalently G <= A/(2 - A) in Sibley's guard-point
-  and exterior-area ratios. This strictly improves Nakano's G <= A for every
-  non-convex polygon, and the coefficient two is sharp. The public theorems
-  MathLab.P5.c1, MathLab.P5.S_zero, and
+  where C is the convex hull, equivalently G <= A/(2 - A) in Sibley's
+  guard-point and exterior-area ratios. This strictly improves Nakano's G <= A
+  for every non-convex polygon, and the coefficient two is sharp. The
+  paper-facing theorems MathLab.P5.c1, MathLab.P5.S_zero, and
   MathLab.P5.kernelDeficit_dominates_twice_hullDeficit are sorry-free and depend
-  only on propext, Classical.choice, and Quot.sound.
+  only on propext, Classical.choice, and Quot.sound. The separately packaged
+  MathLab.Research aggregate is also admission-free and checks the general
+  positive-ear removal, positive-triangulation area certificate,
+  shoelace/region-area bridge, existential virtual-hull permutation/area
+  certificate, and sorted-companion route.
 authors:
   - family-names: Baker
     given-names: Dakota Charles
@@ -24,16 +30,7 @@ repository-code: https://github.com/SilverAsh7/p5-kernel-deficit-lean
 identifiers:
   - type: doi
     value: 10.5281/zenodo.22062707
-    description: Concept DOI for the preprint, resolving to the latest version.
-  - type: doi
-    value: 10.5281/zenodo.22064616
-    description: DOI for the current preprint version (v3).
-  - type: doi
-    value: 10.5281/zenodo.22064316
-    description: DOI for the v2 preprint.
-  - type: doi
-    value: 10.5281/zenodo.22062708
-    description: DOI for the first deposited version of 2026-08-22.
+    description: Concept DOI for the preprint, resolving to its latest version.
 keywords:
   - convex geometry
   - discrete geometry

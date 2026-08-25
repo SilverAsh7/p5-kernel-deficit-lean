@@ -140,7 +140,7 @@ theorem vertexHull_subset_regionHull {n : ℕ} (F : Polygon E n) :
 The hypothesis witness (`triangle`) shows the hypotheses are inhabited, but it
 does not show that the *conclusion* is nontrivial: if `enclosedRegion` were
 Lebesgue-null for every genuine cycle, `c1` would collapse to `0 ≤ 0`.  The
-witness below rules that out without using any sorry-tainted declaration.  It
+witness below rules that out without relying on any unchecked declaration.  It
 produces a genuine simple positive cycle whose region is a nondegenerate
 triangle, so region area, kernel area and hull area are all strictly positive —
 and `c1` holds there with EQUALITY, so the coefficient `2` is not slack. -/
@@ -334,8 +334,6 @@ example : Bornology.IsBounded (∅ : Set Point) := Bornology.isBounded_empty
 #print axioms MathLab.PolygonRearrangement.enclosedRegion
 #print axioms kernel_agrees
 #print axioms c1_paperKernel
--- Contrast: the shoelace bridge is NOT axiom-clean.
-#print axioms MathLab.PolygonRearrangement.signedArea_eq_polygonArea
 
 end MathLab.P5.KernelDefinitionBridge
 
