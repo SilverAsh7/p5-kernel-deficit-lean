@@ -145,6 +145,45 @@ theorem supportValue_eq_inner {K : Set Point} (hKcp : IsCompact K) (hKne : K.Non
   obtain ⟨x, hx, heq, -⟩ := exists_supportPoint hKcp hKne z
   exact ⟨x, hx, heq⟩
 
+/-- Composing an inner product with a differentiable direction curve differentiates in the
+direction derivative. -/
+theorem hasDerivAt_inner_direction (x : Point) {u : ℝ → Point} {u' : Point} {t : ℝ}
+    (hu : HasDerivAt u u' t) :
+    HasDerivAt (fun s ↦ ⟪x, u s⟫_ℝ) ⟪x, u'⟫_ℝ t := by
+  simpa using (hasDerivAt_const t x).inner ℝ hu
+
+/-- If a point attains the support value along a differentiable direction curve, it computes the
+derivative of that support value. No uniqueness of the support point is required.
+
+This is the scalar envelope argument used in
+`Brsanch/ns-lean-proofs@b73f537d1646165fbdc0993c5b2e223355dc3469`. -/
+theorem deriv_supportValue_of_eq_inner {K : Set Point} (hKcp : IsCompact K)
+    (hKne : K.Nonempty) (u : ℝ → Point) {u' x : Point} {t : ℝ} (hx : x ∈ K)
+    (hAttains : supportValue K (u t) = ⟪x, u t⟫_ℝ) (hu : HasDerivAt u u' t)
+    (hDiff : DifferentiableAt ℝ (fun s ↦ supportValue K (u s)) t) :
+    deriv (fun s ↦ supportValue K (u s)) t = ⟪x, u'⟫_ℝ := by
+  let gap : ℝ → ℝ := fun s ↦ supportValue K (u s) - ⟪x, u s⟫_ℝ
+  have hGapNonneg : ∀ s, 0 ≤ gap s := fun s ↦
+    sub_nonneg.mpr (inner_le_supportValue hKcp hKne hx)
+  have hGapZero : gap t = 0 := by simp [gap, hAttains]
+  have hGapDeriv : HasDerivAt gap
+      (deriv (fun s ↦ supportValue K (u s)) t - ⟪x, u'⟫_ℝ) t :=
+    hDiff.hasDerivAt.sub (hasDerivAt_inner_direction x hu)
+  have hLocalMin : IsLocalMin gap t := by
+    refine Filter.Eventually.of_forall fun s ↦ ?_
+    rw [hGapZero]
+    exact hGapNonneg s
+  exact sub_eq_zero.mp (hLocalMin.hasDerivAt_eq_zero hGapDeriv)
+
+/-- Affine-direction specialization of `deriv_supportValue_of_eq_inner`. -/
+theorem deriv_supportValue_add_smul_of_eq_inner {K : Set Point} (hKcp : IsCompact K)
+    (hKne : K.Nonempty) (u v : Point) {x : Point} {t : ℝ} (hx : x ∈ K)
+    (hAttains : supportValue K (u + t • v) = ⟪x, u + t • v⟫_ℝ)
+    (hDiff : DifferentiableAt ℝ (fun s : ℝ ↦ supportValue K (u + s • v)) t) :
+    deriv (fun s : ℝ ↦ supportValue K (u + s • v)) t = ⟪x, v⟫_ℝ := by
+  simpa using deriv_supportValue_of_eq_inner hKcp hKne (fun s ↦ u + s • v) hx hAttains
+    ((hasDerivAt_const t u).add ((hasDerivAt_id t).smul_const v)) hDiff
+
 /-- Support is additive under Minkowski addition of nonempty compact sets. -/
 private theorem supportValue_add {A B : Set Point} (hAcp : IsCompact A)
     (hAne : A.Nonempty) (hBcp : IsCompact B) (hBne : B.Nonempty) (z : Point) :
