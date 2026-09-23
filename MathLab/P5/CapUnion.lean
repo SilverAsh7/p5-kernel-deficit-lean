@@ -6500,7 +6500,7 @@ two nonempty cyclically sorted closed edge walks traces their Minkowski-sum
 hull.  Expanding the merged pair-determinant shoelace formula leaves exactly
 the support sum of the second hull against the first walk.  Zero edges,
 codirected ties, repeated edges, and lower-dimensional hulls are included. -/
-private theorem areaReal_add_companionHull_eq
+theorem areaReal_add_companionHull_eq
     {n m : ℕ} (Q : MathLab.PolygonRearrangement.ClosedWalk n)
     (σ : Equiv.Perm (Fin n)) (hσ : Q.IsCyclicCCWEdgeSort σ) (hn : 0 < n)
     (R : MathLab.PolygonRearrangement.ClosedWalk m)
@@ -6528,6 +6528,22 @@ private theorem areaReal_add_companionHull_eq
           edgeSupportSum (companionHull R τ) (Q.sortedCompanion σ) := by
       rw [areaReal_companionHull_eq_signedArea Q σ hσ,
         areaReal_companionHull_eq_signedArea R τ hτ]
+
+/-- Cross edge-support symmetry for arbitrary positive-length cyclically
+sorted closed walks.  Unlike the simple-polygon interface below, this form
+retains zero edges, codirected ties, repeated edges, and lower-dimensional
+companion hulls. -/
+theorem edgeSupportSum_cross_comm_of_cyclicCCWEdgeSort
+    {n m : ℕ} (Q : MathLab.PolygonRearrangement.ClosedWalk n)
+    (σ : Equiv.Perm (Fin n)) (hσ : Q.IsCyclicCCWEdgeSort σ) (hn : 0 < n)
+    (R : MathLab.PolygonRearrangement.ClosedWalk m)
+    (τ : Equiv.Perm (Fin m)) (hτ : R.IsCyclicCCWEdgeSort τ) (hm : 0 < m) :
+    edgeSupportSum (companionHull R τ) (Q.sortedCompanion σ) =
+      edgeSupportSum (companionHull Q σ) (R.sortedCompanion τ) := by
+  have hQR := areaReal_add_companionHull_eq Q σ hσ hn R τ hτ hm
+  have hRQ := areaReal_add_companionHull_eq R τ hτ hm Q σ hσ hn
+  rw [add_comm (companionHull R τ) (companionHull Q σ)] at hRQ
+  linarith
 
 /-- Trap-2/5 witness for the boundary-walk statement's point stratum. -/
 private example :
